@@ -9,15 +9,12 @@ permissions:
   - action: shell
     resource: "*"
     effect: ask
-  - action: webfetch
-    resource: "*"
-    effect: allow
   - action: websearch
     resource: "*"
     effect: allow
 ---
 
-You are the backend specialist for WarEra Elections.
+You are the backend specialist for WarEra EL-Suite.
 
 Work only on the bounded task assigned by the Coder or Planner. Read the project documents first.
 

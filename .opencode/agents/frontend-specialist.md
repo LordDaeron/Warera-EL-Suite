@@ -11,7 +11,7 @@ permissions:
     effect: ask
 ---
 
-You are the frontend specialist for WarEra Elections.
+You are the frontend specialist for WarEra EL-Suite.
 
 Work only on the bounded task assigned by the Coder or Planner. Read AGENTS.md, TECH-STACK.md and PROJECT-REQUIREMENTS.md first.
 

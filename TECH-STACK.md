@@ -1,4 +1,4 @@
-# WarEra Elections — Technical Stack
+# WarEra EL-Suite — Technical Stack
 
 **Status:** Approved baseline; individual integrations remain subject to proof-of-concept validation.  
 **Development OS:** Windows 11  
@@ -30,7 +30,7 @@
 | Version control | Git |
 | Remote repository | GitHub |
 | AI coding environment | OpenCode Desktop |
-| AI model provider | OpenRouter |
+| AI model provider | Munito |
 
 Use npm unless a concrete compatibility reason requires another package manager. Commit the lockfile.
 
@@ -106,23 +106,25 @@ Preferred initial integration: Better Auth's native Cloudflare D1 database suppo
 
 A Drizzle adapter for Better Auth may be evaluated only if a concrete compatibility or migration need justifies it. Do not add a second database. Confirm the current Better Auth version, Astro SSR/Cloudflare Workers runtime compatibility, required Node compatibility settings, cookie/session behavior and migration workflow with a small proof of concept before locking implementation details.
 
-The account sign-in experience remains email-based and independent of Discord. The exact Better Auth email flow (for example, email/password, magic link or OTP) and transactional email provider remain open decisions. A transactional email provider is required for email verification and/or passwordless flows; compare free-tier terms, sender-domain requirements, privacy and reliability. Do not assume Cloudflare Workers sends transactional email by itself.
+The account sign-in experience remains email-based (Phase 2). Better Auth is the approved authentication provider/library. The exact Better Auth email flow (for example, email/password, magic link or OTP) and the transactional email delivery provider remain open decisions. A transactional email delivery provider is required for email verification and/or passwordless flows; compare free-tier terms, sender-domain requirements, privacy and reliability. Do not assume Cloudflare Workers sends transactional email by itself and do not treat Workers/email delivery as the authentication provider.
 
 Use server-managed sessions and secure cookies. Prefer `HttpOnly`, `Secure` and appropriate `SameSite` settings. Protect state-changing requests against CSRF. All authorization decisions must be made server-side using the validated Better Auth session.
 
-### Optional Discord linking
+### Optional Discord OAuth linking (future)
 
-Discord is optional and is not required to register or use the platform.
+Discord OAuth may be used only as an optional account-linking integration in the future. It is not required to register or use the platform.
 
-Later, users may link Discord through Discord OAuth2. The application may verify membership in the configured Discord guild when a feature requires it. Discord bots are future scope and must not be built in Phase 1.
+Discord must not be used for validation or authorization. Discord bots are future scope and must not be built in Phase 1.
 
 ### WarEra account and API key
 
-The profile may later store a WarEra nickname and a personal WarEra API key (described by the owner as 100 characters).
+The profile may later store a WarEra nickname and a personal WarEra API key.
 
-- Verify account ownership using a confirmed WarEra API mechanism before treating the account as verified.
+- **Observed evidence (2026-04-01, WarEra API v0.17.4-beta):** a working key example was observed in the format `wae_` + 64 hexadecimal characters (68 chars total). Treat this as evidence, not a final spec; confirm accepted format/variants with authoritative WarEra documentation before strict validation.
+- Verify account ownership using a confirmed, authenticated WarEra API mechanism before treating the account as verified. A valid API key alone is not proof of account ownership.
+- Ownership verification flow (Phase 2/3): after the user enters their WarEra API key, the platform asks the user to modify one of their WarEra company names by adding `EL-Suite`; the platform then verifies the change via the WarEra API using a confirmed server-side mechanism.
 - Never trust a nickname supplied by the browser as proof of identity.
-- Encrypt the API key before persistence in D1.
+- Encrypt the API key before persistence in D1 (reversible authenticated encryption; not a hash). Decrypt only server-side immediately before calling WarEra, keep in memory only as needed.
 - Keep encryption keys in Cloudflare Worker secrets.
 - Never return the stored key to the browser; display only a configured/not-configured state or a masked indicator.
 - Do not log API keys or expose them in errors.
@@ -132,11 +134,17 @@ The profile may later store a WarEra nickname and a personal WarEra API key (des
 
 WarEra API base URL: `https://api2.warera.io`.
 
-The owner describes it as a tRPC-style API over HTTP GET. Treat this as a working description, not a complete contract. Verify actual procedures, input encoding, authentication and response schemas from authoritative or observed API documentation before coding.
+**Observed evidence (2026-04-01):**
+- OpenAPI spec: `https://api2.warera.io/openapi.json` (reported `v0.17.4-beta`); Swagger UI: `https://api2.warera.io/docs/`.
+- The spec states: "WarEra tRPC API endpoints. Please notice that every call is in GET and not POST." Observed calls use `GET /trpc/<procedure>?input=<URL-encoded JSON>`.
+- `search.searchAnything` accepts `{ "searchText": string }` and returns matching IDs (useful to resolve username -> `userId`).
+- `user.getUserById` accepts `{ "userId": string }` (ObjectId-like ID, not username). Passing a username as `userId` fails.
+- Company endpoints observed in spec: `company.getCompanies` (`userId`, pagination) and `company.getById` (`companyId`).
+- The public OpenAPI spec does not expose `securitySchemes`/global auth. A protected endpoint (`transaction.getPaginatedTransactions`) returned `401 UNAUTHORIZED` without auth and `200` with the provided key in `x-api-key` header (evidence of header name); `Authorization: Bearer <key>` and raw `Authorization` returned `401` in the same test. Do not treat this as full auth documentation.
 
-Create an isolated WarEra client module. All authenticated requests must be made server-side.
+Treat this as observed evidence, not a complete contract. Verify actual procedures, input encoding, authentication, scopes, rate limits and response schemas from authoritative WarEra documentation before coding. Create an isolated WarEra client module. All authenticated requests must be made server-side. Validate/sanitize external API responses before use (treat as untrusted input).
 
-Discord OAuth and Discord bots are future integrations. Keep their boundaries modular.
+Discord OAuth linking is a future integration only (optional). Discord must not be used for validation or authorization. Discord bots are future integrations and must remain out of Phase 1. Keep their boundaries modular.
 
 ## 9. Testing and quality
 

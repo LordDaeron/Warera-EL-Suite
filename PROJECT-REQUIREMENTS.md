@@ -1,32 +1,30 @@
-# WarEra Elections — Project Requirements
+# WarEra EL-Suite - Project Requirements
 
-**Document status:** Phase 1 scope  
+**Document status:** Phase 1 scope (Phase 2 auth defined, not implemented in Phase 1)  
 **Application default language:** European Portuguese (`pt-PT`)
 
 ## 1. Product vision
 
-WarEra Elections is a modular web platform for a WarEra community. The platform will contain multiple independent mini-applications that share a common shell and common account/profile services.
+WarEra EL-Suite is a modular web platform for a WarEra community. The platform will contain multiple independent mini-applications that share a common shell and common account/profile services.
 
 The election system is one future mini-application. It is not part of the initial implementation.
 
 ## 2. Phase 1 objective
 
-Build the initial platform foundation:
+Build the initial platform foundation with guest-only access (no authentication in Phase 1):
 1. Astro SSR application.
 2. Shared header, main content area and footer.
 3. Dashboard landing page.
 4. Guest entry using a WarEra nickname stored locally.
-5. Registered-account authentication using Better Auth, with authentication records stored in Cloudflare D1.
-6. User profile page and profile editing foundation.
-7. D1 database and Drizzle schema/migrations.
-8. Modular structure ready for future mini-applications.
-9. Automated tests and local Cloudflare development workflow.
+5. Modular structure ready for future mini-applications.
+6. Internationalization foundation (`pt-PT` default, `es`, `en`).
+7. Automated tests and local Cloudflare development workflow.
 
-Do not implement election voting, Discord bots, or advanced WarEra API features in Phase 1 unless separately approved.
+Do not implement email authentication, user profiles, election voting, Discord integrations, or advanced WarEra API features in Phase 1 unless separately approved.
 
 ## 3. User types and access
 
-### 3.1 Guest
+### 3.1 Guest (Phase 1)
 
 A guest:
 - can enter a WarEra nickname;
@@ -37,18 +35,20 @@ A guest:
 
 A guest is not an authenticated account. The nickname is user-supplied and may be changed or impersonated. It must not be used for authorization, ownership claims, voting or private data.
 
-### 3.2 Registered email user
+### 3.2 Registered email user (Phase 2)
 
-A registered user:
+Phase 2 will introduce registered accounts using Better Auth (email authentication). Phase 1 must not implement this flow, but the platform shell must leave room for it.
+
+A registered user (Phase 2):
 - can register with an email address;
 - authenticates through the email-based flow configured in Better Auth;
 - verifies email ownership when required by the selected Better Auth flow;
 - can sign in and sign out;
 - has a server-managed session;
 - can view and edit their profile;
-- may later link Discord and a verified WarEra account.
+- may later link a verified WarEra account.
 
-Email authentication must not depend on Discord. Better Auth manages registered-account identity and sessions; its user, account, session and verification records are persisted in the project's Cloudflare D1 database. Drizzle remains the ORM for application-owned tables. The exact email flow and transactional email provider are still to be selected.
+Email authentication must not depend on Discord. Better Auth is the approved authentication provider/library and manages registered-account identity and sessions; its user, account, session and verification records are persisted in the project's Cloudflare D1 database. Drizzle remains the ORM for application-owned tables. The specific Better Auth email flow and the transactional email delivery provider are still to be selected.
 
 ## 4. Dashboard and application shell
 
@@ -56,9 +56,9 @@ The application shell must contain:
 
 ### Header
 - Platform name/logo placeholder.
-- Current guest nickname or registered-user indicator.
+- Current guest nickname indicator (when set).
 - Language selector.
-- Account action on the right: sign in/register for guests; profile menu/sign out for registered users.
+- Account action on the right: a non-functional "Sign in / Register" placeholder or link marked as planned for Phase 2 (no real auth flow in Phase 1).
 - Responsive mobile layout.
 
 ### Main area
@@ -73,16 +73,18 @@ The application shell must contain:
 - Links/placeholders for help, privacy and terms where appropriate.
 - Current locale or language selector if not placed in the header.
 
-## 5. Profile
+## 5. Profile (Phase 2 foundation, not implemented in Phase 1)
 
-A registered user can:
-- view their email and verification status;
-- set or edit their preferred WarEra nickname;
-- see Discord linking status (not linked in the initial release unless OAuth linking is separately implemented);
-- see WarEra API key status (not configured in the initial release unless secure key handling has been implemented);
-- update profile fields that are explicitly supported.
+Profile functionality is Phase 2 scope. When implemented (with explicit owner approval and a selected auth flow):
+- A user registers/signs in with email using Better Auth.
+- A registered user can view their email and verification status.
+- A registered user can set or edit their preferred WarEra nickname.
+- A registered user can see WarEra API key status (not configured until secure handling is implemented).
+- A registered user enters the WarEra API key provided by the game (warera.io) in their profile.
+- WarEra account ownership is verified by a user-confirmed challenge: the user modifies the name of one of their WarEra companies by adding `EL-Suite`, and the platform verifies that the change was made through the WarEra API using a confirmed server-side, authenticated mechanism. A valid key or public lookup alone is not sufficient ownership proof.
+- The platform may later support optional Discord OAuth linking (separate future integration), but Discord must not be used for validation or authorization.
 
-Never show a stored API key in plaintext. Do not create a fake connected status for integrations that are not implemented.
+Never show a stored API key in plaintext. Do not create a fake connected/verified status for integrations that are not implemented.
 
 Profile ownership is determined by the authenticated server session, never by a user ID supplied by the browser.
 
@@ -101,9 +103,9 @@ The architecture must make it possible to add independent modules without rewrit
 
 Planned future modules may include:
 - Elections and ranked voting.
-- Community tools.
-- Statistics and WarEra data.
-- Discord bot integrations.
+- Newcommers sweep.
+- MU Operational Readiness Commanding officer.
+- Discord bot integrations (future, separately approved).
 
 These are future placeholders only. Do not implement their business functionality in Phase 1.
 
@@ -111,7 +113,7 @@ These are future placeholders only. Do not implement their business functionalit
 
 - Responsive on desktop and mobile.
 - Accessible semantic HTML and keyboard navigation.
-- Server-side authorization for protected routes/actions.
+- Server-side authorization for protected routes/actions (when authentication exists in Phase 2+).
 - No sensitive credentials in localStorage.
 - Local development must be isolated from production.
 - Automated tests for core flows.
@@ -129,23 +131,19 @@ Phase 1 is complete when:
 4. The UI defaults to `pt-PT` and supports `es` and `en`.
 5. A visitor can enter a WarEra nickname and return to the dashboard with that nickname remembered locally.
 6. Guest state is clearly treated as unverified.
-7. Better Auth registration/login can be tested end-to-end once the email flow and provider have been selected and configured.
-8. Better Auth user, account, session and verification records persist in the project's D1 database.
-9. A registered user can sign out and the server invalidates the session.
-10. Profile routes enforce ownership using the validated Better Auth server session.
-11. Better Auth and application-schema migrations work locally and are version-controlled.
-12. Automated tests cover guest behavior, authentication/session behavior, profile authorization and locale behavior.
-12. Lint, typecheck, tests and production build pass.
-13. No production deployment or paid service is activated without owner approval.
-
-If the email flow/provider selection is not complete, implement only the approved Better Auth integration boundary and test doubles needed for local tests; do not claim production email delivery or end-to-end email authentication is complete.
+7. No email authentication, registration, login, session or profile flow is implemented in Phase 1 (only a planned placeholder may be shown).
+8. No protected authenticated routes exist in Phase 1; public routes work without a session.
+9. The project structure and documentation keep Phase 2 auth boundaries clear (Better Auth as auth provider + D1; email flow and transactional email delivery provider still open).
+10. Automated tests cover guest behavior, locale behavior, shell rendering and the absence of real auth flows in Phase 1.
+11. Lint, typecheck, tests and production build pass.
+12. No production deployment or paid service is activated without owner approval.
 
 ## 10. Out of scope for Phase 1
 
+- Better Auth registration/login implementation, email verification delivery, sessions and authenticated profile routes (Phase 2).
 - Election creation, voting, Borda count and results.
-- Discord bots.
-- Discord as mandatory login.
-- Automatic WarEra account verification unless the API mechanism is proven and separately approved.
+- Discord bots and Discord OAuth implementation.
+- Automatic WarEra account verification or WarEra API key storage/verification flows (requires Phase 2 profile + verified API mechanism).
 - Persisting WarEra API keys before encryption and verification are implemented.
 - Paid Cloudflare services.
 - Non-approved third-party authentication platforms.

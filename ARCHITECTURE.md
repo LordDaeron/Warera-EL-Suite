@@ -1,4 +1,4 @@
-# Architecture — WarEra Elections
+# Architecture — WarEra EL-Suite
 
 ## 1. Architectural style
 
@@ -11,16 +11,16 @@ Astro owns routing, SSR pages and server endpoints. Shared application services 
 Browser
 → Cloudflare Worker running Astro SSR
 → route/action validation
-→ Better Auth session validation and authorization
+→ Better Auth session validation and authorization (Phase 2+; Phase 1 has no auth routes)
 → application service
-→ repository/data-access layer (Drizzle for application data; Better Auth database integration for auth data)
+→ repository/data-access layer (Drizzle for application data; Better Auth database integration for auth data in Phase 2+)
 → Cloudflare D1
 
-External WarEra or Discord requests, when implemented, must be made from server-side integration modules.
+External WarEra requests, when implemented, must be made from server-side integration modules. Discord OAuth linking (future, optional) must also be handled server-side; Discord must not be used for validation or authorization.
 
 ## 3. Proposed source structure
 
-The exact structure may be refined by the Planner before implementation, but preserve these boundaries:
+The exact structure may be refined by the Planner before implementation, but preserve these boundaries. This is a target structure across phases: in Phase 1 do **not** create real `login/`, `profile/`, or auth API routes/handlers; only the public dashboard/shell and guest-local nickname flow are in scope.
 
 ```text
 src/
@@ -46,7 +46,7 @@ src/
     i18n/
     validation/
     warera/             # integration boundary; future implementation
-    discord/            # integration boundary; future implementation
+    discord/            # future optional OAuth linking boundary only; no validation/authorization
   pages/
     index.astro
     login/
@@ -60,13 +60,14 @@ Keep framework-specific code at the edges. Business rules should be testable wit
 
 ## 4. Authentication boundaries
 
-- Guest nickname is browser convenience state only.
-- Registered account identity comes from a validated server session.
+- Phase 1 has no authentication: guest nickname is browser convenience state only and must never be treated as identity or authorization.
+- Registered account identity (Phase 2) comes from a validated server session.
 - The server derives the current user from the session; never trust a client-supplied account ID.
-- Better Auth is the registered-account authentication authority; user identity and session data are persisted in the project's D1 database.
-- The Astro server exposes Better Auth's request handler through the appropriate auth route and resolves the current session server-side.
-- The exact email authentication flow and transactional email provider remain configurable decisions.
-- Discord linking and WarEra credential handling are separate optional integrations; neither is a substitute for Better Auth account authentication.
+- Better Auth is the registered-account authentication authority for Phase 2 email auth; user identity and session data are persisted in the project's D1 database.
+- The Astro server exposes Better Auth's request handler through the appropriate auth route and resolves the current session server-side (Phase 2).
+- Better Auth is the approved authentication provider/library. The exact Better Auth email flow and the transactional email delivery provider remain configurable decisions.
+- WarEra account verification is a separate Phase 2/3 flow: after API key entry, the user renames one of their WarEra companies to include `EL-Suite` and the platform verifies the change via WarEra API using a confirmed server-side, authenticated mechanism. A valid key alone is not ownership proof.
+- Discord OAuth may be used only as optional future account linking. Discord must not be used for validation or authorization, and is not a substitute for Better Auth account authentication.
 
 ## 5. Database boundaries
 
@@ -109,3 +110,11 @@ Before committing to production:
 - verify email delivery provider;
 - verify ECharts SVG SSR inside Workers before using it;
 - verify any WarEra API assumptions against real documented behavior.
+
+## 9. WarEra integration boundary (evidence-based)
+
+- Keep WarEra access in an isolated server-side client module (`src/lib/warera/`).
+- Treat OpenAPI/observed behavior as evidence, not a stable contract: current observed calls are `GET /trpc/<procedure>?input=<URL-encoded JSON>`.
+- Separate concerns: username resolution (`search.searchAnything`) -> user read (`user.getUserById` by `userId`) -> company lookup/read (`company.getCompanies`, `company.getById`) -> ownership verification (authenticated mechanism, still to be confirmed).
+- Public endpoints must not be used as ownership proof. The ownership-proof call must be authenticated with the user's stored (encrypted) WarEra API key and validated server-side.
+- Validate and normalize all WarEra responses before use; store only minimum required fields.

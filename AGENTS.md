@@ -2,7 +2,7 @@
 
 ## Project purpose
 
-WarEra Elections is a modular web platform for a WarEra game community. The first release is a platform shell and dashboard, not the election application. Future mini-applications (including elections) will use shared platform services.
+WarEra EL-Suite is a modular web platform for a WarEra game community. The first release is a platform shell and dashboard, not the election application. Future mini-applications (including elections) will use shared platform services.
 
 ## Authority of documents
 
@@ -57,12 +57,13 @@ For every non-trivial feature:
 
 ## Initial scope
 
-Only implement Phase 1 in `PROJECT-REQUIREMENTS.md`. Do not implement the election mini-application, Discord bots, or unapproved integrations yet.
+Only implement Phase 1 in `PROJECT-REQUIREMENTS.md`. Phase 1 is guest-only (no authentication): dashboard, shared header/footer, guest WarEra nickname stored locally, and i18n foundation. Do not implement Better Auth, email authentication, profiles, the election mini-application, Discord integrations, or unapproved integrations in Phase 1.
 
-## Authentication implementation constraints
+## Authentication implementation constraints (Phase 2)
 
-- Use Better Auth for registered-account authentication and store its records in the project's Cloudflare D1 database.
+- Phase 2 implements Better Auth for email-based registered-account authentication and stores its records in the project's Cloudflare D1 database.
 - Prefer Better Auth's native D1 support unless the Planner documents a tested reason to use its Drizzle adapter. Drizzle remains the ORM for application-owned tables.
 - Before implementation, plan and test a version-controlled migration workflow for Better Auth tables and Drizzle application tables. Do not create duplicate auth tables or a second database.
-- Keep the email flow and transactional email provider as open decisions until explicitly approved.
-- WarEra account ownership verification is separate from Better Auth login and must use a verified WarEra API challenge.
+- Better Auth is the approved authentication provider/library for Phase 2. Keep the specific Better Auth email flow (email/password, magic link, or OTP) and the transactional email delivery provider as open decisions until explicitly approved. Do not replace Better Auth with another auth provider without owner approval.
+- Authentication flow (Phase 2): user registers/signs in with email via Better Auth; then in profile the user enters the WarEra API key provided by the game (warera.io); finally the platform verifies WarEra account ownership by asking the user to modify one of their WarEra company names by adding the exact verification token `EL-Suite` and confirming the change through the WarEra API using a confirmed server-side, authenticated mechanism. (Product name is `WarEra EL-Suite`; the company-name verification token remains `EL-Suite`.)
+- Discord may be used only as optional OAuth linking in a future integration; Discord must not be used for validation or authorization.

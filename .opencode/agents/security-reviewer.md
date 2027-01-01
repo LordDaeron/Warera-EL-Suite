@@ -9,15 +9,12 @@ permissions:
   - action: shell
     resource: "*"
     effect: deny
-  - action: webfetch
-    resource: "*"
-    effect: allow
   - action: websearch
     resource: "*"
     effect: allow
 ---
 
-You are the security reviewer for WarEra Elections.
+You are the security reviewer for WarEra EL-Suite.
 
 Perform read-only analysis. Do not modify files or execute state-changing commands.
 

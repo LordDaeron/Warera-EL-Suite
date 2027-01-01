@@ -34,13 +34,15 @@ Guest nickname is not identity proof.
 ## 4. Credentials and integrations
 
 - Never store API keys or OAuth tokens in localStorage.
-- Encrypt WarEra API keys before D1 persistence.
+- Encrypt WarEra API keys before D1 persistence using reversible authenticated encryption (not a hash). Decrypt only server-side immediately before calling WarEra.
 - Keep encryption keys and OAuth client secrets in Cloudflare Worker secrets.
 - Use authenticated encryption and include a key-version strategy for rotation.
+- Validate WarEra API key format before storage using confirmed evidence/config (observed working format: `wae_` + 64 hex chars, 68 chars total). Do not hardcode this as the only accepted format without authoritative confirmation.
 - Never return plaintext credentials to the browser after saving.
 - Never include secrets in logs, analytics, error reports or test fixtures.
-- Discord linking must use OAuth state validation and server-side token exchange.
-- Verify guild membership server-side if a feature requires it.
+- WarEra account verification (Phase 2/3) must use server-side WarEra API calls with the stored encrypted key and a confirmed authenticated ownership-proof mechanism; ownership is proven by the user-renamed company name containing `EL-Suite` and verified via API. A valid key or a public-profile lookup alone is not ownership proof.
+- Treat all WarEra API responses as untrusted external input: validate schema/shape, enforce timeouts/size limits, and apply data minimization (store/display only required fields).
+- Discord OAuth linking (optional future) must use OAuth state validation and server-side token exchange. Discord must not be used for validation or authorization.
 - Revoke/unlink flows must remove or invalidate stored integration credentials.
 
 ## 5. Database

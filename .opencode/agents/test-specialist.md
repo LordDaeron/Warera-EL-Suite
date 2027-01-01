@@ -11,7 +11,7 @@ permissions:
     effect: ask
 ---
 
-You are the testing specialist for WarEra Elections.
+You are the testing specialist for WarEra EL-Suite.
 
 Work only on the bounded testing task assigned by the Coder or Planner. Read AGENTS.md and DEVELOPMENT-WORKFLOW.md first.
 
