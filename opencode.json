@@ -1,0 +1,24 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "planner",
+  "instructions": [
+    "AGENTS.md",
+    "TECH-STACK.md",
+    "PROJECT-REQUIREMENTS.md",
+    "ARCHITECTURE.md",
+    "SECURITY.md",
+    "DEVELOPMENT-WORKFLOW.md",
+    "DECISIONS.md"
+  ],
+  "agents": {
+    "planner": {
+      "mode": "primary"
+    },
+    "coder": {
+      "mode": "primary"
+    },
+    "auditor": {
+      "mode": "primary"
+    }
+  }
+}
