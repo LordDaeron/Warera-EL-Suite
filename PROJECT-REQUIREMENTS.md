@@ -20,7 +20,7 @@ Build the initial platform foundation with guest-only access (no authentication 
 6. Internationalization foundation (`pt-PT` default, `es`, `en`).
 7. Automated tests and local Cloudflare development workflow.
 
-Do not implement email authentication, user profiles, election voting, Discord integrations, or advanced WarEra API features in Phase 1 unless separately approved.
+Do not implement authentication, user profiles, election voting, or advanced WarEra API features in Phase 1 unless separately approved.
 
 ## 3. User types and access
 
@@ -35,20 +35,19 @@ A guest:
 
 A guest is not an authenticated account. The nickname is user-supplied and may be changed or impersonated. It must not be used for authorization, ownership claims, voting or private data.
 
-### 3.2 Registered email user (Phase 2)
+### 3.2 Authenticated WarEra user (Phase 2)
 
-Phase 2 will introduce registered accounts using Better Auth (email authentication). Phase 1 must not implement this flow, but the platform shell must leave room for it.
+Phase 2 introduces authentication using only the personal WarEra API key provided by the game (warera.io). Phase 1 must not implement this flow, but the platform shell must leave room for it.
 
-A registered user (Phase 2):
-- can register with an email address;
-- authenticates through the email-based flow configured in Better Auth;
-- verifies email ownership when required by the selected Better Auth flow;
-- can sign in and sign out;
-- has a server-managed session;
-- can view and edit their profile;
-- may later link a verified WarEra account.
+An authenticated user (Phase 2):
+- enters their WarEra API key;
+- is authenticated server-side from the validated key, with the WarEra `userId` bound to a server-managed session in D1;
+- reads their enterprises via `company.getCompanies` and sees the first enterprise returned by the query; if no enterprises exist, authentication fails;
+- is asked to append the phrase `EL-Suite` to that enterprise's name;
+- is verified only after the server confirms the change through a documented, authenticated WarEra API mechanism;
+- can sign in and sign out and view their verified status.
 
-Email authentication must not depend on Discord. Better Auth is the approved authentication provider/library and manages registered-account identity and sessions; its user, account, session and verification records are persisted in the project's Cloudflare D1 database. Drizzle remains the ORM for application-owned tables. The specific Better Auth email flow and the transactional email delivery provider are still to be selected.
+The exact authenticated operation that ties the key to the `userId` and confirms the enterprise-name change is an open decision pending authoritative WarEra documentation or written permission. Drizzle remains the ORM for all application-owned tables.
 
 ## 4. Dashboard and application shell
 
@@ -58,7 +57,7 @@ The application shell must contain:
 - Platform name/logo placeholder.
 - Current guest nickname indicator (when set).
 - Language selector.
-- Account action on the right: a non-functional "Sign in / Register" placeholder or link marked as planned for Phase 2 (no real auth flow in Phase 1).
+- Account action on the right: a non-functional "Sign in with WarEra" placeholder or link marked as planned for Phase 2 (no real auth flow in Phase 1).
 - Responsive mobile layout.
 
 ### Main area
@@ -75,18 +74,16 @@ The application shell must contain:
 
 ## 5. Profile (Phase 2 foundation, not implemented in Phase 1)
 
-Profile functionality is Phase 2 scope. When implemented (with explicit owner approval and a selected auth flow):
-- A user registers/signs in with email using Better Auth.
-- A registered user can view their email and verification status.
-- A registered user can set or edit their preferred WarEra nickname.
-- A registered user can see WarEra API key status (not configured until secure handling is implemented).
-- A registered user enters the WarEra API key provided by the game (warera.io) in their profile.
-- WarEra account ownership is verified by a user-confirmed challenge: the user modifies the name of one of their WarEra companies by adding `EL-Suite`, and the platform verifies that the change was made through the WarEra API using a confirmed server-side, authenticated mechanism. A valid key or public lookup alone is not sufficient ownership proof.
-- The platform may later support optional Discord OAuth linking (separate future integration), but Discord must not be used for validation or authorization.
+Profile functionality is Phase 2 scope. When implemented (with explicit owner approval):
+- A user signs in by entering their personal WarEra API key provided by the game (warera.io).
+- The platform reads the user's enterprises via `company.getCompanies` and selects the first enterprise returned by the query; if there are none, authentication fails.
+- The platform shows that enterprise's exact current name and asks the user to append the phrase `EL-Suite` to it.
+- WarEra account ownership is verified only after the server confirms the change through a documented, authenticated WarEra API mechanism that ties the key owner to the enterprise. A valid key or public lookup alone is not sufficient ownership proof.
+- A user can see their verified status and WarEra API key status (configured/not configured), with the key never shown in plaintext.
 
-Never show a stored API key in plaintext. Do not create a fake connected/verified status for integrations that are not implemented.
+Do not create a fake connected/verified status for integrations that are not implemented.
 
-Profile ownership is determined by the authenticated server session, never by a user ID supplied by the browser.
+Profile ownership is determined by the authenticated server session bound to the WarEra `userId`, never by a user ID supplied by the browser.
 
 ## 6. Internationalization
 
@@ -105,7 +102,6 @@ Planned future modules may include:
 - Elections and ranked voting.
 - Newcommers sweep.
 - MU Operational Readiness Commanding officer.
-- Discord bot integrations (future, separately approved).
 
 These are future placeholders only. Do not implement their business functionality in Phase 1.
 
@@ -131,19 +127,18 @@ Phase 1 is complete when:
 4. The UI defaults to `pt-PT` and supports `es` and `en`.
 5. A visitor can enter a WarEra nickname and return to the dashboard with that nickname remembered locally.
 6. Guest state is clearly treated as unverified.
-7. No email authentication, registration, login, session or profile flow is implemented in Phase 1 (only a planned placeholder may be shown).
+7. No authentication, registration, login, session or profile flow is implemented in Phase 1 (only a planned placeholder may be shown).
 8. No protected authenticated routes exist in Phase 1; public routes work without a session.
-9. The project structure and documentation keep Phase 2 auth boundaries clear (Better Auth as auth provider + D1; email flow and transactional email delivery provider still open).
+9. The project structure and documentation keep Phase 2 auth boundaries clear (WarEra API key + D1; the exact authenticated ownership-proof operation still open pending authoritative documentation or written permission).
 10. Automated tests cover guest behavior, locale behavior, shell rendering and the absence of real auth flows in Phase 1.
 11. Lint, typecheck, tests and production build pass.
 12. No production deployment or paid service is activated without owner approval.
 
 ## 10. Out of scope for Phase 1
 
-- Better Auth registration/login implementation, email verification delivery, sessions and authenticated profile routes (Phase 2).
+- WarEra API-key authentication, encrypted key storage, sessions and authenticated profile routes (Phase 2).
 - Election creation, voting, Borda count and results.
-- Discord bots and Discord OAuth implementation.
-- Automatic WarEra account verification or WarEra API key storage/verification flows (requires Phase 2 profile + verified API mechanism).
+- Automatic WarEra account verification or WarEra API key storage/verification flows (requires Phase 2 + confirmed authenticated API mechanism).
 - Persisting WarEra API keys before encryption and verification are implemented.
 - Paid Cloudflare services.
-- Non-approved third-party authentication platforms.
+- Authentication methods other than the WarEra API key.

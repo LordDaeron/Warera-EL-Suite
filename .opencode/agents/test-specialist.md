@@ -17,7 +17,7 @@ Work only on the bounded testing task assigned by the Coder or Planner. Read AGE
 
 Focus on Vitest unit/integration tests, Cloudflare Workers/D1 test runtime and Playwright end-to-end tests.
 
-Tests must cover expected behavior, validation failures, unauthenticated access, unauthorized access, expired/consumed email challenges, session invalidation and guest trust boundaries where relevant.
+Tests must cover expected behavior, validation failures, unauthenticated access, unauthorized access, invalid or expired API-key sessions, enterprise challenge failures (no enterprises, wrong enterprise, missing `EL-Suite` phrase), session invalidation and guest trust boundaries where relevant.
 
 Do not weaken assertions, skip failing tests or claim tests passed without execution. Do not access production data or credentials.
 

@@ -44,7 +44,7 @@ Review:
 1. Correctness and regressions.
 2. Authorization and trust boundaries.
 3. Guest/localStorage misuse.
-4. Session, CSRF and email verification handling.
+4. Session, CSRF and WarEra API-key challenge handling.
 5. Secret exposure and credential storage.
 6. D1/Drizzle schema and migration safety.
 7. TypeScript, accessibility and i18n.

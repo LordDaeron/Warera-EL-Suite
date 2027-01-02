@@ -10,15 +10,28 @@
     "DEVELOPMENT-WORKFLOW.md",
     "DECISIONS.md"
   ],
+  "providers": {
+    "deepinfra": {
+      "models": {
+        "anthropic/claude-opus-5-5": {
+          "modelID": "anthropic/claude-opus-5-5",
+          "name": "Claude Opus 5.5"
+        }
+      }
+    }
+  },
   "agents": {
     "planner": {
-      "mode": "primary"
+      "mode": "primary",
+      "model": "deepinfra/deepseek-ai/DeepSeek-V4-Pro-0813"
     },
     "coder": {
-      "mode": "primary"
+      "mode": "primary",
+      "model": "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1214"
     },
     "auditor": {
-      "mode": "primary"
+      "mode": "primary",
+      "model": "deepinfra/anthropic/claude-opus-5-5"
     }
   }
 }

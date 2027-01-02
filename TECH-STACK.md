@@ -85,8 +85,8 @@ Use Cloudflare D1 with Drizzle ORM and Drizzle Kit.
 - Keep schema definitions and migrations in version control.
 - Use migrations for schema changes; do not rely on manual production edits.
 - Keep database access in a dedicated data-access layer.
-- Better Auth owns its authentication tables in the same D1 database; Drizzle remains the ORM for application-owned tables.
-- Keep both authentication-schema and application-schema migrations version-controlled and tested. Avoid ad hoc production schema changes.
+- Drizzle schema is the source of truth for all application-owned tables, including session and challenge state in Phase 2.
+- Keep all migrations version-controlled and tested. Avoid ad hoc production schema changes.
 
 ## 7. Identity and authentication
 
@@ -98,31 +98,22 @@ Use Cloudflare D1 with Drizzle ORM and Drizzle Kit.
 - Guest access is limited to public, non-sensitive features.
 - Never authorize voting, profile ownership, administration or private data access based only on a nickname or localStorage value.
 
-### Email account
+### WarEra API-key account (Phase 2)
 
-Use **Better Auth** as the authentication library for registered accounts. Persist Better Auth's user, account, session and verification records in the project's Cloudflare D1 database.
+The personal WarEra API key provided by the game (warera.io) is the sole authentication credential. All authentication decisions are made server-side.
 
-Preferred initial integration: Better Auth's native Cloudflare D1 database support, using the D1 binding on the server. Keep Drizzle ORM and Drizzle Kit for the application's other tables and migrations. Do not assume Better Auth's native D1 adapter and Drizzle migrations can manage each other's schema automatically. The Planner must define and test a safe, version-controlled migration workflow for both sets of tables before implementation.
-
-A Drizzle adapter for Better Auth may be evaluated only if a concrete compatibility or migration need justifies it. Do not add a second database. Confirm the current Better Auth version, Astro SSR/Cloudflare Workers runtime compatibility, required Node compatibility settings, cookie/session behavior and migration workflow with a small proof of concept before locking implementation details.
-
-The account sign-in experience remains email-based (Phase 2). Better Auth is the approved authentication provider/library. The exact Better Auth email flow (for example, email/password, magic link or OTP) and the transactional email delivery provider remain open decisions. A transactional email delivery provider is required for email verification and/or passwordless flows; compare free-tier terms, sender-domain requirements, privacy and reliability. Do not assume Cloudflare Workers sends transactional email by itself and do not treat Workers/email delivery as the authentication provider.
-
-Use server-managed sessions and secure cookies. Prefer `HttpOnly`, `Secure` and appropriate `SameSite` settings. Protect state-changing requests against CSRF. All authorization decisions must be made server-side using the validated Better Auth session.
-
-### Optional Discord OAuth linking (future)
-
-Discord OAuth may be used only as an optional account-linking integration in the future. It is not required to register or use the platform.
-
-Discord must not be used for validation or authorization. Discord bots are future scope and must not be built in Phase 1.
+- The server validates the key against the WarEra API, derives the authenticated WarEra `userId`, and binds a server-managed session to that `userId` in D1. Use secure cookies with `HttpOnly`, `Secure` and appropriate `SameSite` attributes; protect state-changing requests against CSRF and apply rate limiting.
+- Authentication and ownership verification flow: the user enters the key; the server reads the user's enterprises via `company.getCompanies` and selects the first enterprise returned by the query; if there are no enterprises, authentication fails. The platform displays that enterprise's exact current name and asks the user to append the phrase `EL-Suite` to it. The server then verifies the change through a confirmed, authenticated WarEra API mechanism that ties the key owner to the enterprise. A valid key or a public lookup alone is not ownership proof.
+- **Conditional boundary:** the exact authenticated operation that ties the key to the `userId` and confirms the enterprise-name change remains an open decision, because the public OpenAPI does not document it and WarEra Terms of Use §9.6 permits only documented endpoints without prior written authorization. Do not implement or assume undocumented endpoints before confirmation.
 
 ### WarEra account and API key
 
 The profile may later store a WarEra nickname and a personal WarEra API key.
 
 - **Observed evidence (2026-04-01, WarEra API v0.17.4-beta):** a working key example was observed in the format `wae_` + 64 hexadecimal characters (68 chars total). Treat this as evidence, not a final spec; confirm accepted format/variants with authoritative WarEra documentation before strict validation.
+- **Official article (2026-08-17, `https://warera.io/en/articles/api-and-token-3d6872`):** the API token is a private credential that identifies and authorizes requests on behalf of the account, and can be revoked or regenerated.
 - Verify account ownership using a confirmed, authenticated WarEra API mechanism before treating the account as verified. A valid API key alone is not proof of account ownership.
-- Ownership verification flow (Phase 2/3): after the user enters their WarEra API key, the platform asks the user to modify one of their WarEra company names by adding `EL-Suite`; the platform then verifies the change via the WarEra API using a confirmed server-side mechanism.
+- Ownership verification flow (Phase 2): after the user enters their WarEra API key, the platform reads the enterprises, selects the first enterprise returned by the query (authentication fails if there are none), shows its exact current name, and asks the user to append `EL-Suite` to that name; the platform then verifies the change via the WarEra API using a confirmed server-side, authenticated mechanism.
 - Never trust a nickname supplied by the browser as proof of identity.
 - Encrypt the API key before persistence in D1 (reversible authenticated encryption; not a hash). Decrypt only server-side immediately before calling WarEra, keep in memory only as needed.
 - Keep encryption keys in Cloudflare Worker secrets.
@@ -139,12 +130,10 @@ WarEra API base URL: `https://api2.warera.io`.
 - The spec states: "WarEra tRPC API endpoints. Please notice that every call is in GET and not POST." Observed calls use `GET /trpc/<procedure>?input=<URL-encoded JSON>`.
 - `search.searchAnything` accepts `{ "searchText": string }` and returns matching IDs (useful to resolve username -> `userId`).
 - `user.getUserById` accepts `{ "userId": string }` (ObjectId-like ID, not username). Passing a username as `userId` fails.
-- Company endpoints observed in spec: `company.getCompanies` (`userId`, pagination) and `company.getById` (`companyId`).
+- Company endpoints observed in spec: `company.getCompanies` (`userId`, pagination) and `company.getById` (`companyId`). Confirmed 2027-01-02: `company.getCompanies` returns `result.data.items` as an ordered list of company IDs (`[]` when the user owns none), and `company.getById` returns `name` and `user`. Both are public and respond 200 even with an invalid `x-api-key`, so they are not ownership proof by themselves.
 - The public OpenAPI spec does not expose `securitySchemes`/global auth. A protected endpoint (`transaction.getPaginatedTransactions`) returned `401 UNAUTHORIZED` without auth and `200` with the provided key in `x-api-key` header (evidence of header name); `Authorization: Bearer <key>` and raw `Authorization` returned `401` in the same test. Do not treat this as full auth documentation.
 
 Treat this as observed evidence, not a complete contract. Verify actual procedures, input encoding, authentication, scopes, rate limits and response schemas from authoritative WarEra documentation before coding. Create an isolated WarEra client module. All authenticated requests must be made server-side. Validate/sanitize external API responses before use (treat as untrusted input).
-
-Discord OAuth linking is a future integration only (optional). Discord must not be used for validation or authorization. Discord bots are future integrations and must remain out of Phase 1. Keep their boundaries modular.
 
 ## 9. Testing and quality
 
@@ -170,7 +159,7 @@ A deployment workflow must:
 - deploy only to the intended Cloudflare environment;
 - require owner approval for production deployment until the owner explicitly authorizes automation.
 
-Never commit `.env` files, API keys, OAuth secrets, encryption keys, session secrets or production credentials.
+Never commit `.env` files, API keys, encryption keys, session secrets or production credentials.
 
 ## 11. Constraints
 
